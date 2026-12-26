@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#07070f">
+  <meta name="description" content="Flash Play — neon HTML5 arcade games.">
+  <title>Flash Play — Neon Arcade</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/games.css">
+</head>
+<body>
+  <!-- شاشة البداية التفاعلية: أيقونة اللعبة فقط + اسمها بالإنكليزية — بلا أي نصوص أخرى -->
+  <div id="app">
+    <div id="splash" class="splash">
+      <div class="splash-stage" aria-hidden="true">
+        <span class="orbit-ring r1"></span>
+        <span class="orbit-ring r2"></span>
+        <span class="orbit-dot d1"></span>
+        <span class="orbit-dot d2"></span>
+        <span class="orbit-dot d3"></span>
+        <button type="button" class="logo-badge big" id="splashBadge" aria-label="Flash Play">
+          <svg class="ico-svg" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M24 14 L40 22 L24 30 L8 22 Z" stroke="#ff4d9d" stroke-width="2.6" fill="rgba(255,77,157,.14)" class="n-pk"/>
+            <path d="M8 22 V34 L24 42 V30" stroke="#a86bff" stroke-width="2.6" fill="rgba(168,107,255,.10)" class="n-pu"/>
+            <path d="M40 22 V34 L24 42" stroke="#3fd8ff" stroke-width="2.6" fill="rgba(63,216,255,.10)" class="n-cy"/>
+            <path d="M24 21 V9" stroke="#3fd8ff" stroke-width="2.6" class="n-cy"/>
+            <circle cx="24" cy="6.6" r="3.4" stroke="#3fd8ff" stroke-width="2.6" fill="rgba(63,216,255,.25)" class="n-cy"/>
+            <circle cx="18" cy="21.6" r="1.8" fill="rgba(255,77,157,.5)" stroke="none"/>
+            <circle cx="30" cy="21.6" r="1.8" fill="rgba(255,77,157,.5)" stroke="none"/>
+          </svg>
+        </button>
+      </div>
+      <h1 class="splash-name">Flash Play</h1>
+      <div class="splash-loader" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="modal-root" id="modalRoot"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
