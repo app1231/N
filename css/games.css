@@ -1,0 +1,487 @@
+/* ============================================================
+   أنماط الألعاب — لوحات Canvas + ألعاب DOM (٢٠٤٨، الذاكرة، اضرب الخلد)
+   ============================================================ */
+
+/* ---------- ألعاب Canvas ---------- */
+.game-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 14px;
+  touch-action: none;
+}
+
+/* ---------- ٢٠٤٨: لوح ثلاثي الأبعاد وبلاطات مجسّمة ---------- */
+.board2048 {
+  position: relative;
+  padding: 10px;
+  border: 2px solid rgba(63, 216, 255, .3);
+  border-radius: 20px;
+  background:
+    radial-gradient(140% 90% at 50% -12%, rgba(63, 216, 255, .10), transparent 60%),
+    linear-gradient(170deg, #191934 0%, #131327 100%);
+  box-shadow: 0 26px 50px rgba(0, 0, 0, .6), 0 0 34px rgba(63, 216, 255, .10), inset 0 2px 0 rgba(255, 255, 255, .07), inset 0 -12px 22px rgba(0, 0, 0, .45);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  container-type: inline-size;
+}
+/* شبكة الخلفية: خانات غائرة (مقاعد البلاطات) + جدران */
+.bg2048 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.cell2048 {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .02));
+  box-shadow: inset 0 4px 9px rgba(0, 0, 0, .5), inset 0 -1px 0 rgba(255, 255, 255, .05);
+  font-size: min(9vw, 40px);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+/* البلاطة المنزلقة: السطر المحرّك فقط يتحرك (انتقال التحويل) */
+.tile2048 {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  transition: transform .13s ease;
+  will-change: transform;
+}
+.tile2048 .tile-face { width: 100%; height: 100%; }
+.tile2048 .tile-face.new { animation: tileNew .3s cubic-bezier(.2, 1.6, .4, 1); }
+.tile2048 .tile-face.pop { animation: tilePop .3s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes tileNew {
+  from { transform: scale(.2) translateY(-14px); opacity: .2; filter: brightness(2); }
+  to { transform: scale(1) translateY(0); opacity: 1; filter: none; }
+}
+@keyframes tilePop {
+  0% { transform: scale(1.3); filter: brightness(1.8); }
+  100% { transform: scale(1); filter: none; }
+}
+@supports (font-size: 1cqw) {
+  .cell2048 { font-size: 11cqw; }
+  .cell2048[data-v="128"], .cell2048[data-v="256"], .cell2048[data-v="512"] { font-size: 9cqw; }
+  .cell2048[data-v="1024"], .cell2048[data-v="2048"] { font-size: 7.6cqw; }
+}
+/* بلاطات مجسّمة: تدرّج + حافة علوية مضيئة + حافة سفلية داكنة + ظل ساقط */
+.cell2048[data-v="2"] {
+  background: linear-gradient(180deg, #3d6a82, #2a4a5e 60%, #21405a);
+  color: #d6f4ff;
+}
+.cell2048[data-v="4"] {
+  background: linear-gradient(180deg, #3d8cae, #2d6a84 60%, #265774);
+  color: #fff;
+}
+.cell2048[data-v="8"] {
+  background: linear-gradient(180deg, #41b6d4, #1f93b3 60%, #1a7fa0);
+  color: #fff;
+  box-shadow: 0 5px 0 #14566e, 0 12px 18px rgba(0, 0, 0, .4), inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -3px 0 rgba(0, 20, 30, .4), 0 0 14px rgba(63, 216, 255, .28);
+}
+.cell2048[data-v="16"] {
+  background: linear-gradient(180deg, #4fcfe4, #27b6cf 60%, #1fa0b8);
+  color: #062028;
+  box-shadow: 0 5px 0 #17758c, 0 12px 18px rgba(0, 0, 0, .4), inset 0 2px 0 rgba(255, 255, 255, .5), inset 0 -3px 0 rgba(0, 20, 30, .35);
+}
+.cell2048[data-v="32"] {
+  background: linear-gradient(180deg, #9a6ff2, #7a4dc9 60%, #6539b8);
+  color: #fff;
+  box-shadow: 0 5px 0 #3c2170, 0 12px 18px rgba(0, 0, 0, .4), inset 0 2px 0 rgba(255, 255, 255, .4), inset 0 -3px 0 rgba(20, 6, 50, .4), 0 0 14px rgba(168, 107, 255, .32);
+}
+.cell2048[data-v="64"] {
+  background: linear-gradient(180deg, #c08cff, #a86bff 60%, #8f4ce8);
+  color: #fff;
+  box-shadow: 0 5px 0 #5f2a9e, 0 12px 18px rgba(0, 0, 0, .42), inset 0 2px 0 rgba(255, 255, 255, .42), inset 0 -3px 0 rgba(25, 5, 60, .4);
+}
+.cell2048[data-v="128"] {
+  background: linear-gradient(180deg, #da72c2, #c44db0 60%, #a83a97);
+  color: #fff;
+  box-shadow: 0 5px 0 #6d2060, 0 12px 18px rgba(0, 0, 0, .42), inset 0 2px 0 rgba(255, 255, 255, .42), inset 0 -3px 0 rgba(40, 5, 35, .4);
+}
+.cell2048[data-v="256"] {
+  background: linear-gradient(180deg, #f263ac, #e84393 60%, #cd2f7d);
+  color: #fff;
+  box-shadow: 0 5px 0 #85154c, 0 12px 18px rgba(0, 0, 0, .42), inset 0 2px 0 rgba(255, 255, 255, .42), inset 0 -3px 0 rgba(45, 5, 30, .4);
+}
+.cell2048[data-v="512"] {
+  background: linear-gradient(180deg, #ff7ab3, #ff4d9d 60%, #f03080);
+  color: #fff;
+  box-shadow: 0 5px 0 #8e1b4e, 0 14px 22px rgba(0, 0, 0, .45), inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -3px 0 rgba(50, 5, 30, .4), 0 0 16px rgba(255, 77, 157, .45);
+}
+.cell2048[data-v="1024"] {
+  background: linear-gradient(180deg, #ffb96e, #ff9e4d 60%, #f5842f);
+  color: #2a1400;
+  box-shadow: 0 5px 0 #9c5410, 0 12px 18px rgba(0, 0, 0, .42), inset 0 2px 0 rgba(255, 255, 255, .5), inset 0 -3px 0 rgba(60, 25, 0, .35);
+}
+.cell2048[data-v="2048"] {
+  background: linear-gradient(180deg, #ffe98f, #ffd23f 55%, #f5b52e);
+  color: #2a1d00;
+  box-shadow: 0 5px 0 #b57c12, 0 16px 24px rgba(0, 0, 0, .5), inset 0 2px 0 rgba(255, 255, 255, .65), inset 0 -3px 0 rgba(110, 70, 0, .4), 0 0 22px rgba(255, 210, 63, .7);
+}
+/* نص البلاطة: إسقاط داخلي يزيد الإحساس المجسّم */
+.cell2048 { text-shadow: 0 1px 1px rgba(255, 255, 255, .18), 0 -1px 1px rgba(0, 0, 0, .22); }
+.cell2048.wall {
+  background: repeating-linear-gradient(45deg, #3a3a55 0 6px, #2a2a42 6px 12px);
+  box-shadow: inset 0 0 0 2px rgba(255, 77, 109, .55), inset 0 4px 9px rgba(0, 0, 0, .5);
+}
+
+/* ---------- الذاكرة ---------- */
+.mem-grid { display: grid; gap: 7px; perspective: 900px; }
+.mem-card {
+  position: relative;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform-style: preserve-3d;
+  transition: transform .35s ease;
+  container-type: inline-size;
+}
+/* البطاقات مقلوبة من البداية — الوجه مخفي بالدوران (ظهرها متطابق) */
+.mem-card.flip { transform: rotateY(180deg); }
+.face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.face.back {
+  border: 2px solid rgba(168, 107, 255, .6);
+  background:
+    repeating-linear-gradient(45deg, rgba(168, 107, 255, .12) 0 6px, transparent 6px 12px),
+    linear-gradient(150deg, #241a55, #1a1244);
+  box-shadow: 0 4px 0 rgba(20, 12, 50, .55), 0 7px 12px rgba(0, 0, 0, .4), inset 0 2px 0 rgba(255, 255, 255, .14), inset 0 -3px 6px rgba(0, 0, 0, .45);
+  color: var(--purple);
+  font-size: 15px;
+}
+.face.front {
+  /* الوجه يبدأ مقلولبًا 180 درجة: يظهر فقط عند قلب البطاقة */
+  transform: rotateY(180deg);
+  border: 2px solid rgba(63, 216, 255, .55);
+  background: linear-gradient(150deg, #163048, #0f1b2a);
+  box-shadow: 0 4px 0 rgba(8, 22, 34, .55), 0 7px 12px rgba(0, 0, 0, .4), inset 0 2px 0 rgba(255, 255, 255, .14);
+  font-size: min(9vw, 44px);
+  line-height: 1;
+}
+@supports (font-size: 1cqw) {
+  .face.back { font-size: 15cqw; }
+  .face.front { font-size: 50cqw; }
+}
+.mem-card.done .face.front {
+  border-color: rgba(57, 255, 158, .75);
+  background: linear-gradient(150deg, #12352a, #0f2019);
+  box-shadow: 0 0 14px rgba(57, 255, 158, .3);
+}
+
+/* ---------- اضرب الخلد v5 — مراحل متدرجة ---------- */
+.whack-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  touch-action: none;
+}
+.whack-grid.shake { animation: gridShake .34s; }
+@keyframes gridShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 3px); }
+  45% { transform: translate(6px, -3px); }
+  70% { transform: translate(-4px, 2px); }
+}
+
+/* الحفرة: عميقة بحافة نيون ناعمة بلون المرحلة — قاعدة كرتونية بارزة */
+.hole {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 2px solid rgba(255, 255, 255, .1);
+  background: linear-gradient(165deg, #15152f, #0c0c1f 60%, #0a0a19);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, .55), 0 10px 16px rgba(0, 0, 0, .4), inset 0 0 30px rgba(0, 0, 0, .55), inset 0 2px 0 rgba(255, 255, 255, .06);
+  container-type: inline-size;
+}
+.pit {
+  position: absolute;
+  left: 50%;
+  bottom: 5cqw;
+  width: 86cqw;
+  height: 38cqw;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 44%, #000 0 44%, #05050d 64%, rgba(5, 5, 13, 0) 82%);
+  box-shadow: inset 0 7cqw 14cqw rgba(0, 0, 0, .85);
+}
+.pit::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--mole, #39ff9e);
+  opacity: .75;
+  box-shadow: 0 0 12px var(--mole, #39ff9e);
+}
+.pit-lip {
+  position: absolute;
+  left: 50%;
+  bottom: 3cqw;
+  width: 92cqw;
+  height: 19cqw;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: linear-gradient(to top, rgba(9, 9, 24, .95), rgba(9, 9, 24, .6) 55%, rgba(9, 9, 24, 0));
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* الحيوان: يصعد من الجحر ويهبط بحركة سلسة */
+.critter {
+  position: absolute;
+  left: 50%;
+  bottom: 6cqw;
+  width: 66cqw;
+  height: 62cqw;
+  transform: translate(-50%, 140%);
+  transition: transform .3s cubic-bezier(.22, .85, .32, 1.08);
+  z-index: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .55));
+}
+.hole.up .critter { transform: translate(-50%, 2%); }
+.hole.hit .critter, .hole.hit-bad .critter { transition-duration: .1s; }
+.crt { display: block; width: 100%; height: 100%; }
+.crt .cA { fill: var(--mole, #39ff9e); stroke: var(--mole-deep, #0e2b1e); stroke-width: 2; }
+.crt .cB { fill: var(--mole-soft, #b6ffd9); }
+.crt .cNose { fill: #221236; }
+.crt .cEye { fill: #0d0d1c; }
+.crt .cGlint, .crt .cTooth { fill: #fff; }
+.crt .cWhisk line, .crt .cWhisk path {
+  stroke: var(--mole-deep, #0e2b1e);
+  stroke-width: 1.7;
+  fill: none;
+  stroke-linecap: round;
+}
+
+/* وميض الحفرة عند اللمس/الخطأ/الإفلات */
+.hole::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.hole.hit::after { background: radial-gradient(circle at 50% 62%, rgba(57, 255, 158, .3), transparent 72%); animation: flashOut .34s ease-out; }
+.hole.hit-bad::after { background: radial-gradient(circle at 50% 62%, rgba(255, 77, 109, .38), transparent 72%); animation: flashOut .34s ease-out; }
+.hole.hit-warn::after { background: radial-gradient(circle at 50% 62%, rgba(255, 210, 63, .24), transparent 72%); animation: flashOut .34s ease-out; }
+@keyframes flashOut { 0% { opacity: 1; } 100% { opacity: 0; } }
+.hole.hit .pit::after, .hole.hit-bad .pit::after, .hole.hit-warn .pit::after { animation: rimPulse .38s ease-out; }
+@keyframes rimPulse {
+  0% { transform: scale(1); filter: brightness(2.2); }
+  55% { transform: scale(1.07); filter: brightness(1.6); }
+  100% { transform: scale(1); filter: none; }
+}
+
+/* طبقة المؤثرات: النصوص الطائرة والشرارات */
+.fx { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.float-tag {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  font-size: 16cqw;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  animation: floatUp .72s ease-out forwards;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .85);
+}
+.float-tag.good { color: var(--green); }
+.float-tag.bad { color: #ff4d6d; }
+.float-tag.warn { color: var(--gold); }
+@keyframes floatUp {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(.7); }
+  22% { opacity: 1; transform: translate(-50%, -2px) scale(1.06); }
+  100% { opacity: 0; transform: translate(-50%, -38px) scale(1); }
+}
+.spark {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 3.6cqw;
+  height: 3.6cqw;
+  border-radius: 50%;
+  animation: sparkFly .52s ease-out forwards;
+}
+.spark.good { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.spark.bad { background: #ff4d6d; box-shadow: 0 0 8px #ff4d6d; }
+@keyframes sparkFly {
+  0% { opacity: 1; transform: translate(-50%, -50%); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))); }
+}
+
+/* بانر المرحلة (رقمها / اكتمالها / فشلها) */
+.stage-banner {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 18px;
+  background: rgba(7, 7, 15, .84);
+  text-align: center;
+  opacity: 0;
+  transition: opacity .25s;
+  pointer-events: none;
+}
+.stage-banner.show { opacity: 1; }
+.stage-banner h3 {
+  font-size: clamp(17px, 5vmin, 28px);
+  font-weight: 900;
+  color: var(--mole, var(--gold));
+  text-shadow: 0 0 16px var(--mole, var(--gold));
+}
+.stage-banner.show.win h3 { color: var(--green); text-shadow: 0 0 16px rgba(57, 255, 158, .8); }
+.stage-banner.show.fail h3 { color: #ff4d6d; text-shadow: 0 0 16px rgba(255, 77, 109, .8); }
+.stage-banner p { font-size: clamp(11px, 3vmin, 15px); font-weight: 700; color: var(--muted); }
+
+/* ---------- اضرب الخلد: تأثير القنبلة الانفجاري ---------- */
+/* اهتزاز أقوى عند لمس القنبلة */
+.whack-grid.quake { animation: gridQuake .5s; }
+@keyframes gridQuake {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  12% { transform: translate(-10px, 6px) rotate(-.7deg); }
+  28% { transform: translate(10px, -7px) rotate(.7deg); }
+  46% { transform: translate(-8px, 5px) rotate(-.5deg); }
+  64% { transform: translate(8px, -4px) rotate(.4deg); }
+  82% { transform: translate(-4px, 2px); }
+}
+/* وميض أحمر يغطي اللوح كله لحظة الخطأ */
+.bomb-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(120% 90% at 50% 45%, rgba(255, 77, 109, .34) 0%, rgba(255, 30, 70, .55) 100%);
+  box-shadow: inset 0 0 90px rgba(255, 20, 60, .75);
+  border-radius: inherit;
+}
+.bomb-flash.boom { animation: bombBoom .55s ease-out; }
+@keyframes bombBoom {
+  0% { opacity: 1; }
+  22% { opacity: .85; }
+  100% { opacity: 0; }
+}
+/* حلقة صدمة تتسع من الحفرة */
+.fx .ring {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 30cqw;
+  height: 30cqw;
+  margin: -15cqw 0 0 -15cqw;
+  border: 4px solid #ff4d6d;
+  border-radius: 50%;
+  box-shadow: 0 0 18px rgba(255, 77, 109, .8), inset 0 0 12px rgba(255, 77, 109, .6);
+  animation: ringOut .5s ease-out forwards;
+}
+.fx .ring.blast { width: 46cqw; height: 46cqw; margin: -23cqw 0 0 -23cqw; }
+@keyframes ringOut {
+  0% { transform: scale(.2); opacity: 1; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+/* شارة «قنبلة!» أكبر وبارزة */
+.float-tag.bomb-tag {
+  font-size: 22cqw;
+  color: #ff4d6d;
+  text-shadow: 0 3px 0 rgba(40, 0, 12, .9), 0 0 16px rgba(255, 77, 109, .8);
+}
+/* كشف تنكّر الخِلد: نبضة سريعة عند التحول */
+.hole.reveal .critter { animation: revealPop .34s ease-out; }
+.hole.reveal::after { background: radial-gradient(circle at 50% 62%, rgba(63, 216, 255, .3), transparent 70%); animation: flashOut .34s ease-out; }
+@keyframes revealPop {
+  0% { transform: translate(-50%, 2%) scale(1.14); filter: brightness(2.4); }
+  55% { transform: translate(-50%, 2%) scale(.96); filter: brightness(1.2); }
+  100% { transform: translate(-50%, 2%) scale(1); filter: none; }
+}
+
+/* ---------- اضرب الخلد: غلاف اللوح + دليل الصور + عدّاد الانطلاق ---------- */
+/* الغلاف العمودي: دليل الصور أعلى ثم لوح الجحور */
+.whack-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.whack-wrap > .whack-grid { flex: 1 1 auto; min-height: 0; }
+
+/* دليل الهوية: صور حيوانات المرحلة بلونها — الخِلد ✓ والقطة والأرنب ✗ */
+.whack-guide {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex: none;
+}
+.gcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 13px 4px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, .12);
+  background: linear-gradient(180deg, #26264c, #1a1a38);
+  box-shadow: 0 3px 0 #0e0e24, 0 6px 10px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+.gcard .g-art { width: 46px; height: 46px; line-height: 0; }
+.gcard .g-art .crt { width: 100%; height: 100%; }
+.gcard .mark { line-height: 0; }
+.gcard .mark .mark-svg { width: 15px; height: 15px; }
+.gcard.good { border-color: rgba(57, 255, 158, .45); box-shadow: 0 0 14px rgba(57, 255, 158, .12); }
+.gcard.bad { border-color: rgba(255, 77, 109, .45); box-shadow: 0 0 14px rgba(255, 77, 109, .12); }
+
+/* عدّاد الانطلاق 3-2-1 فوق اللوح: رقم كبير متوهج بلون المرحلة */
+.count-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.count-num {
+  font-size: clamp(64px, 21vmin, 112px);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--mole, var(--gold));
+  text-shadow: 0 5px 0 rgba(0, 0, 0, .35), 0 0 38px var(--mole, var(--gold));
+  animation: countPop 1.05s ease-out forwards;
+}
+.count-num.go { color: var(--green); text-shadow: 0 5px 0 rgba(0, 0, 0, .35), 0 0 38px rgba(57, 255, 158, .9); }
+.count-info {
+  font-size: clamp(11px, 3vmin, 15px);
+  font-weight: 800;
+  color: var(--muted);
+}
+@keyframes countPop {
+  0% { transform: scale(1.7); opacity: 0; }
+  22% { transform: scale(1); opacity: 1; }
+  78% { opacity: 1; }
+  100% { transform: scale(.8); opacity: 0; }
+}
